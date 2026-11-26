@@ -22,15 +22,15 @@
         button:hover { background: #3949ab; }
         button.delete { background: #c62828; }
         button.delete:hover { background: #e53935; }
-        .panne { border-left: 5px solid #999; padding: 10px; margin: 8px 0; background: #fafafa; border-radius: 4px; }
+        .panne { border-left: 5px solid #999; padding: 10px; margin: 8px 0; background: #fafafa; border-radius: 4px; cursor: pointer; }
         .panne.mecanique { border-color: #fbc02d; }
         .panne.electrique { border-color: #2196f3; }
         .panne.outilleur { border-color: #673ab7; }
         .panne.mair { border-color: #009688; }
         .panne.prod { border-color: #ff9800; }
         .panne.amelioration { border-color: #e91e63; }
-        .boutons-panne { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-        .boutons-panne button { font-size: 12px; padding: 5px 8px; }
+        .boutons-panne { display: none; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+        .panne.ouverte .boutons-panne { display: flex; }
         .priorite { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; margin-left: 8px; color: white; }
         .priorite-1 { background: #c62828; }
         .priorite-2 { background: #ef6c00; }
@@ -38,7 +38,6 @@
         .priorite-4 { background: #1565c0; }
         .priorite-5 { background: #616161; }
         .panne.archive { border-color: #9e9e9e; background: #f5f5f5; }
-        .panne.archive .panne-type { color: #666; }
         .panne-type { font-size: 11px; text-transform: uppercase; font-weight: bold; color: #444; }
         .panne-machine { font-weight: bold; font-size: 15px; margin: 3px 0; }
         .panne-desc { font-size: 13px; color: #333; }
@@ -58,7 +57,8 @@
         .stock-chart-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-top: 15px; }
         .stock-inputs { display: flex; flex-wrap: wrap; gap: 10px; }
         .stock-inputs input { width: 110px; }
-        .clearfix { clear: both; }
+        .barre-outils { background: white; padding: 10px 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .barre-outils label { font-size: 14px; }
     </style>
 </head>
 <body>
@@ -183,11 +183,17 @@
 
 <!-- ============ PAGE ARCHIVE ============ -->
 <div id="page-archive" style="display: none;">
+    <div class="barre-outils">
+        <strong>🗄️ Archive</strong>
+        <button onclick="exporterDonnees()">💾 Exporter (sauvegarde)</button>
+        <label>📂 Importer une sauvegarde :
+            <input type="file" id="fichierImport" accept=".json" onchange="importerDonnees(event)">
+        </label>
+    </div>
     <div class="onglets">
         <button onclick="changerOngletArchive('pannes')" id="tab-pannes" class="active">Pannes archivées</button>
         <button onclick="changerOngletArchive('planif')" id="tab-planif">Planif archivées</button>
         <button onclick="changerOngletArchive('fiab')" id="tab-fiab">Fiab archivées</button>
-        <button onclick="changerOngletArchive('prod')" id="tab-prod">Prod archivées</button>
     </div>
     <div id="archive-pannes" class="colonne-block">
         <div class="colonne"><h2>🗄️ Pannes archivées</h2><div id="listePannesArchivees"></div></div>
@@ -197,9 +203,6 @@
     </div>
     <div id="archive-fiab" class="colonne-block" style="display: none;">
         <div class="colonne"><h2>🗄️ Pannes Fiab archivées</h2><div id="listeFiabArchivees"></div></div>
-    </div>
-    <div id="archive-prod" class="colonne-block" style="display: none;">
-        <div class="colonne"><h2>🗄️ Actions Prod archivées</h2><div id="listeProdArchivees"></div></div>
     </div>
 </div>
 
@@ -420,6 +423,48 @@
         if (s) stocks = JSON.parse(s);
     }
 
+    // ==================== EXPORT / IMPORT ====================
+    function exporterDonnees() {
+        const sauvegarde = {
+            donneesPannesFAC: localStorage.getItem("donneesPannesFAC"),
+            stocksFAC: localStorage.getItem("stocksFAC")
+        };
+        const blob = new Blob([JSON.stringify(sauvegarde, null, 2)], { type: "application/json" });
+        const lien = document.createElement("a");
+        lien.href = URL.createObjectURL(blob);
+        lien.download = "sauvegarde-pannes-FAC-" + dateAujourdhui() + ".json";
+        lien.click();
+        afficherNotification("Sauvegarde téléchargée !");
+    }
+
+    function importerDonnees(event) {
+        const fichier = event.target.files[0];
+        if (!fichier) return;
+        const lecteur = new FileReader();
+        lecteur.onload = function(e) {
+            try {
+                const sauvegarde = JSON.parse(e.target.result);
+                if (sauvegarde.donneesPannesFAC) localStorage.setItem("donneesPannesFAC", sauvegarde.donneesPannesFAC);
+                if (sauvegarde.stocksFAC) localStorage.setItem("stocksFAC", sauvegarde.stocksFAC);
+                machines = [];
+                pannes = [];
+                pannesPlanif = [];
+                pannesFiab = [];
+                actionsProd = [];
+                categoriesActions = ["outilleur", "devis à faire", "commande à lancer", "travaux à suivre", "Top3 sécu"];
+                stocks = [];
+                chargerDonnees();
+                remplirSelect("machine", machines);
+                afficherPage("archive");
+                afficherNotification("Sauvegarde importée avec succès !");
+            } catch (err) {
+                alert("Fichier invalide : impossible d'importer cette sauvegarde.");
+            }
+            event.target.value = "";
+        };
+        lecteur.readAsText(fichier);
+    }
+
     // ==================== PRIORITES ====================
     // Priorites 1 a prioriteMax uniques par type ET par jour (decalage automatique)
     function reorganiserPriorites(tableau, type, nouvellePriorite, indexElement, prioriteMax) {
@@ -484,10 +529,7 @@
     // ==================== MODALES ====================
     function ouvrirModal(idModal, index, mode) {
         document.getElementById(idModal).style.display = "block";
-        if (idModal === "modalCommentaire") {
-            panneEnCoursDArchivage = index;
-        }
-        if (idModal === "modalCommentairePlanif" || idModal === "modalCommentaireFiab") {
+        if (idModal === "modalCommentaire" || idModal === "modalCommentairePlanif" || idModal === "modalCommentaireFiab") {
             panneEnCoursDArchivage = index;
         }
         if (idModal === "modalCommentaireAction") {
@@ -534,12 +576,23 @@
 
     function remplirSelect(idSelect, liste) {
         const select = document.getElementById(idSelect);
+        if (!select) return;
         select.innerHTML = "";
         for (let i = 0; i < liste.length; i++) {
             const opt = document.createElement("option");
             opt.value = liste[i];
             opt.textContent = liste[i];
             select.appendChild(opt);
+        }
+    }
+
+    // ==================== ACCUEIL : AFFICHAGE (cliquer pour voir les boutons) ====================
+    function basculerAffichagePanne(evt, element) {
+        if (evt.target.tagName === "BUTTON" || evt.target.tagName === "SELECT" || evt.target.tagName === "INPUT" || evt.target.tagName === "TEXTAREA") return;
+        if (element.classList.contains("ouverte")) {
+            element.classList.remove("ouverte");
+        } else {
+            element.classList.add("ouverte");
         }
     }
 
@@ -568,7 +621,6 @@
         afficherNotification("Panne ajoutée !");
     }
 
-    // ==================== ACCUEIL : AFFICHAGE PAR JOURNEE ====================
     function afficherPannes() {
         const listeObservation = document.getElementById("listeObservation");
         const listeJours = document.getElementById("listeJours");
@@ -590,7 +642,7 @@
             for (let i = 0; i < enObservation.length; i++) {
                 const p = enObservation[i];
                 const idx = pannes.indexOf(p);
-                htmlObs += '<div class="panne ' + p.type + '">' +
+                htmlObs += '<div class="panne ' + p.type + '" onclick="basculerAffichagePanne(event, this)">' +
                     '<div class="panne-type">' + p.type + '</div>' +
                     '<div class="panne-machine">' + p.machine +
                     '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
@@ -658,7 +710,7 @@
                 }
                 boutons += '<button class="delete" onclick="supprimerPanne(' + idx + ')">Supprimer</button></div>';
 
-                htmlJours += '<div class="panne ' + p.type + '">' +
+                htmlJours += '<div class="panne ' + p.type + '" onclick="basculerAffichagePanne(event, this)">' +
                     '<div class="panne-type">' + p.type + '</div>' +
                     '<div class="panne-machine">' + p.machine +
                     '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
@@ -771,7 +823,7 @@
                 '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
                 '<div class="panne-desc">' + p.description + '</div>' +
                 '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + '</div>' +
-                '<div class="boutons-panne">' +
+                '<div class="boutons-panne" style="display:flex;">' +
                 '<button onclick="ouvrirModal(\'modalModificationPlanif\', ' + i + ', \'modification\')">Modifier</button>' +
                 '<button onclick="ouvrirModal(\'modalCommentairePlanif\', ' + i + ', \'archivage\')">Archiver</button>' +
                 '</div></div>';
@@ -824,7 +876,7 @@
                 '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
                 '<div class="panne-desc">' + p.description + '</div>' +
                 '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + '</div>' +
-                '<div class="boutons-panne">' +
+                '<div class="boutons-panne" style="display:flex;">' +
                 '<button onclick="ouvrirModal(\'modalModificationFiab\', ' + i + ', \'modification\')">Modifier</button>' +
                 '<button onclick="ouvrirModal(\'modalCommentaireFiab\', ' + i + ', \'archivage\')">Archiver</button>' +
                 '</div></div>';
@@ -897,7 +949,7 @@
                 '<span class="priorite priorite-' + a.priorite + '">Priorité ' + a.priorite + '</span></div>' +
                 '<div class="panne-desc">' + a.description + '</div>' +
                 '<div class="panne-date">Ajoutée le ' + formaterDate(a.date) + '</div>' +
-                '<div class="boutons-panne">' +
+                '<div class="boutons-panne" style="display:flex;">' +
                 '<button onclick="ouvrirModal(\'modalModificationAction\', ' + i + ', \'modification\')">Modifier</button>' +
                 '<button onclick="ouvrirModal(\'modalCommentaireAction\', ' + i + ', \'archivage\')">Archiver</button>' +
                 '<button class="delete" onclick="supprimerAction(' + i + ')">Supprimer</button>' +
@@ -919,7 +971,6 @@
         const index = actionEnCoursDeModification;
         const a = actionsProd[index];
         a.description = document.getElementById("modifDescAction").value;
-        const ancienneCategorie = a.categorie;
         a.categorie = document.getElementById("modifCategorieAction").value;
         const nouvellePriorite = document.getElementById("modifPrioriteAction").value;
         reorganiserPriorites(actionsProd, a.categorie, nouvellePriorite, index);
@@ -958,7 +1009,7 @@
             return;
         }
         const date = dateAujourdhui();
-        const indexExistant = -1;
+        let indexExistant = -1;
         for (let i = 0; i < stocks.length; i++) {
             if (stocks[i].date === date) { indexExistant = i; break; }
         }
@@ -983,7 +1034,7 @@
     }
 
     function envoyerStockParEmail() {
-        const derniereSaisie = null;
+        let derniereSaisie = null;
         for (let i = 0; i < stocks.length; i++) {
             if (stocks[i].date === dateAujourdhui()) { derniereSaisie = stocks[i]; break; }
         }
@@ -1091,7 +1142,7 @@
     // ==================== ARCHIVE ====================
     function changerOngletArchive(onglet) {
         currentArchiveTab = onglet;
-        const onglets = ["pannes", "planif", "fiab", "prod"];
+        const onglets = ["pannes", "planif", "fiab"];
         for (let i = 0; i < onglets.length; i++) {
             document.getElementById("archive-" + onglets[i]).style.display = (onglets[i] === onglet) ? "block" : "none";
             document.getElementById("tab-" + onglets[i]).className = (onglets[i] === onglet) ? "active" : "";
@@ -1121,7 +1172,7 @@
                     '<div class="panne-desc">' + p.description + '</div>' +
                     '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + ' - Archivée le ' + formaterDate(p.termineLe) + '</div>' +
                     '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
-                    '<div class="boutons-panne">' +
+                    '<div class="boutons-panne" style="display:flex;">' +
                     '<button onclick="reactiverPanne(' + idx + ')">↩️ Réactiver</button>' +
                     '</div></div>';
             }
@@ -1146,7 +1197,7 @@
                     '<div class="panne-desc">' + p.description + '</div>' +
                     '<div class="panne-date">Archivée le ' + formaterDate(p.termineLe) + '</div>' +
                     '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
-                    '<div class="boutons-panne"><button onclick="reactiverPlanif(' + idx + ')">↩️ Réactiver</button></div>' +
+                    '<div class="boutons-panne" style="display:flex;"><button onclick="reactiverPlanif(' + idx + ')">↩️ Réactiver</button></div>' +
                     '</div>';
             }
             listePl.innerHTML = html;
@@ -1170,32 +1221,10 @@
                     '<div class="panne-desc">' + p.description + '</div>' +
                     '<div class="panne-date">Archivée le ' + formaterDate(p.termineLe) + '</div>' +
                     '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
-                    '<div class="boutons-panne"><button onclick="reactiverFiab(' + idx + ')">↩️ Réactiver</button></div>' +
+                    '<div class="boutons-panne" style="display:flex;"><button onclick="reactiverFiab(' + idx + ')">↩️ Réactiver</button></div>' +
                     '</div>';
             }
             listeF.innerHTML = html;
-        }
-
-        // Prod
-        const listePr = document.getElementById("listeProdArchivees");
-        const prodArchivees = [];
-        for (let i = 0; i < actionsProd.length; i++) {
-            if (actionsProd[i].termine) prodArchivees.push(actionsProd[i]);
-        }
-        if (prodArchivees.length === 0) {
-            listePr.innerHTML = '<div class="empty-message">Aucune action Prod archivée.</div>';
-        } else {
-            let html = "";
-            for (let i = 0; i < prodArchivees.length; i++) {
-                const a = prodArchivees[i];
-                html += '<div class="panne archive prod">' +
-                    '<div class="panne-type">' + a.categorie + '</div>' +
-                    '<div class="panne-desc">' + a.description + '</div>' +
-                    '<div class="panne-date">Archivée le ' + formaterDate(a.termineLe) + '</div>' +
-                    '<div class="panne-commentaire">💬 ' + a.commentaireArchivage + '</div>' +
-                    '</div>';
-            }
-            listePr.innerHTML = html;
         }
     }
 
