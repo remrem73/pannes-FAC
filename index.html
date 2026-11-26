@@ -4,791 +4,1305 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des Pannes - FAC</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            background-color: #f5f5f5;
-        }
-        h1, h2, h3 {
-            color: #333;
-        }
-        h1 {
-            text-align: center;
-        }
-        .nav {
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            margin: 20px 0;
-            flex-wrap: wrap;
-        }
-        .nav button {
-            padding: 10px 20px;
-            background: #2196F3;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        .nav button.active {
-            background: #0b7dda;
-            font-weight: bold;
-        }
-        .page {
-            display: none;
-        }
-        .page.active {
-            display: block;
-        }
-        #formulaire, #formulaireActions, #formulaireStock {
-            margin: 20px auto;
-            padding: 15px;
-            background: white;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            width: fit-content;
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-        .container {
-            display: flex;
-            gap: 20px;
-            margin-top: 20px;
-            flex-wrap: wrap;
-        }
-        .colonne {
-            flex: 1;
-            min-width: 300px;
-            background: white;
-            padding: 15px;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        .panne, .machine-item, .action, .stock-item {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
-            background: #f9f9f9;
-            border-left: 5px solid;
-        }
-        .mecanique { border-left-color: #ff9800; }
-        .electrique { border-left-color: #2196F3; }
-        .outilleur { border-left-color: #9c27b0; }
-        .mair { border-left-color: #4caf50; }
-        .prod { border-left-color: #f44336; }
-        .amelio { border-left-color: #607d8b; }
-        .outilleur-action { border-left-color: #9c27b0; }
-        .devis-a-faire-action { border-left-color: #2196F3; }
-        .commande-a-lancer-action { border-left-color: #ff9800; }
-        .travaux-a-suivre-action { border-left-color: #4caf50; }
-        .Top3-secu-action { border-left-color: #f44336; }
-        button {
-            background: #4CAF50;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 4px;
-            cursor: pointer;
-            margin-top: 5px;
-        }
-        button:hover { background: #45a049; }
-        button.delete { background: #f44336; }
-        button.delete:hover { background: #d32f2f; }
-        button.secondary {
-            background: #6c757d;
-            margin-right: 10px;
-        }
-        button.secondary:hover { background: #5a6268; }
-        input, select, textarea {
-            padding: 8px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            width: 100%;
-            margin-bottom: 10px;
-        }
-        .empty-message {
-            text-align: center;
-            color: #888;
-            font-style: italic;
-            margin: 20px 0;
-        }
-        .boutons-panne {
-            display: flex;
-            gap: 5px;
-            margin-top: 10px;
-            flex-wrap: wrap;
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-        }
-        .modal-content {
-            background: white;
-            padding: 20px;
-            border-radius: 5px;
-            width: 80%;
-            max-width: 500px;
-        }
-        .priorite {
-            display: inline-block;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-weight: bold;
-            margin-left: 10px;
-        }
-        .priorite-1 { background: #ff0000; color: white; }
-        .priorite-2 { background: #ff8c00; color: white; }
-        .priorite-3 { background: #ffd700; color: black; }
-        .priorite-4 { background: #90ee90; color: black; }
-        .priorite-5 { background: #008000; color: white; }
-        @media (max-width: 768px) {
-            .container { flex-direction: column; }
-        }
-        #notification {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            background: #4CAF50;
-            color: white;
-            padding: 10px;
-            border-radius: 5px;
-            display: none;
-            z-index: 1001;
-        }
-        .archive-tab {
-            padding: 8px 16px;
-            background: #6c757d;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        .archive-tab.active {
-            background: #0b7dda;
-            font-weight: bold;
-        }
-        .archive-content {
-            display: none;
-        }
-        .archive-content.active {
-            display: block;
-        }
-        /* Styles pour la page Stock */
-        #graphiqueStock {
-            width: 100%;
-            height: 400px;
-            margin-top: 20px;
-            background: white;
-            border-radius: 5px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            padding: 15px;
-        }
-        .stock-form {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            max-width: 500px;
-            margin: 0 auto;
-        }
-        .stock-inputs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .stock-input {
-            display: flex;
-            flex-direction: column;
-        }
-        .stock-input label {
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-    </style>
-    <!-- Ajout de Chart.js pour les graphiques -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="app.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #f0f2f5; padding: 10px; }
+        nav { background: #1a237e; padding: 10px; text-align: center; border-radius: 5px; margin-bottom: 15px; }
+        nav button { background: none; border: none; color: white; font-size: 16px; font-weight: bold; padding: 10px 15px; cursor: pointer; margin: 0 5px; border-radius: 5px; }
+        nav button:hover, nav button.active { background: #3949ab; }
+        .container { display: flex; flex-wrap: wrap; gap: 15px; }
+        .colonne { flex: 1; min-width: 300px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .colonne-block { display: block; }
+        h2 { font-size: 18px; margin-bottom: 10px; color: #1a237e; }
+        h3 { font-size: 16px; }
+        form { display: flex; flex-direction: column; gap: 8px; }
+        input, select, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { padding: 8px 12px; border: none; border-radius: 4px; background: #1a237e; color: white; cursor: pointer; font-size: 14px; }
+        button:hover { background: #3949ab; }
+        button.delete { background: #c62828; }
+        button.delete:hover { background: #e53935; }
+        .panne { border-left: 5px solid #999; padding: 10px; margin: 8px 0; background: #fafafa; border-radius: 4px; }
+        .panne.mecanique { border-color: #fbc02d; }
+        .panne.electrique { border-color: #2196f3; }
+        .panne.outilleur { border-color: #673ab7; }
+        .panne.mair { border-color: #009688; }
+        .panne.prod { border-color: #ff9800; }
+        .panne.amelioration { border-color: #e91e63; }
+        .boutons-panne { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+        .boutons-panne button { font-size: 12px; padding: 5px 8px; }
+        .priorite { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; margin-left: 8px; color: white; }
+        .priorite-1 { background: #c62828; }
+        .priorite-2 { background: #ef6c00; }
+        .priorite-3 { background: #2e7d32; }
+        .priorite-4 { background: #1565c0; }
+        .priorite-5 { background: #616161; }
+        .panne.archive { border-color: #9e9e9e; background: #f5f5f5; }
+        .panne.archive .panne-type { color: #666; }
+        .panne-type { font-size: 11px; text-transform: uppercase; font-weight: bold; color: #444; }
+        .panne-machine { font-weight: bold; font-size: 15px; margin: 3px 0; }
+        .panne-desc { font-size: 13px; color: #333; }
+        .panne-date { font-size: 12px; color: #666; margin-top: 4px; }
+        .panne-commentaire { font-size: 12px; color: #555; background: #fff8e1; padding: 5px; margin-top: 4px; border-radius: 3px; }
+        .empty-message { color: #999; padding: 15px; text-align: center; font-style: italic; }
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 10% auto; padding: 20px; width: 90%; max-width: 500px; border-radius: 8px; }
+        .modal h3 { margin-bottom: 15px; }
+        .onglets { display: flex; gap: 5px; margin-bottom: 15px; }
+        .onglets button { background: #e0e0e0; color: #333; }
+        .onglets button.active { background: #1a237e; color: white; }
+        #notification { display: none; position: fixed; top: 20px; right: 20px; background: #2e7d32; color: white; padding: 15px 20px; border-radius: 5px; z-index: 200; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 6px; font-size: 13px; text-align: left; }
+        th { background: #e8eaf6; }
+        .stock-chart-container { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-top: 15px; }
+        .stock-inputs { display: flex; flex-wrap: wrap; gap: 10px; }
+        .stock-inputs input { width: 110px; }
+        .clearfix { clear: both; }
+    </style>
 </head>
 <body>
-    <div id="notification"></div>
 
-    <div class="nav">
-        <button onclick="showPage('accueil')" id="btnAccueil">Accueil</button>
-        <button onclick="showPage('prod')" id="btnProd">Prod</button>
-        <button onclick="showPage('stock')" id="btnStock">Stock</button>
-        <button onclick="showPage('archive')" id="btnArchive">Archive</button>
-        <button onclick="showPage('machines')" id="btnMachines">Paramètres</button>
-        <button onclick="showPage('planif')" id="btnPlanif">Planif</button>
-        <button onclick="showPage('fiab')" id="btnFiab">Fiab</button>
-    </div>
+<nav>
+    <button onclick="afficherPage('accueil')" id="btn-accueil" class="active">🏠 Accueil</button>
+    <button onclick="afficherPage('prod')" id="btn-prod">🔧 Prod</button>
+    <button onclick="afficherPage('stock')" id="btn-stock">📦 Stock</button>
+    <button onclick="afficherPage('archive')" id="btn-archive">🗄️ Archive</button>
+    <button onclick="afficherPage('machines')" id="btn-machines">⚙️ Machines</button>
+    <button onclick="afficherPage('planif')" id="btn-planif">📋 Planif</button>
+    <button onclick="afficherPage('fiab')" id="btn-fiab">🛡️ Fiab</button>
+</nav>
 
-    <!-- Page Accueil -->
-    <div id="accueil" class="page active">
-        <h1>🔧 Gestion des Pannes - FAC</h1>
-        <div id="formulaire">
-            <select id="type">
-                <option value="mecanique">Mécanique</option>
-                <option value="electrique">Électrique</option>
-                <option value="outilleur">Outilleur</option>
-                <option value="mair">MAIR</option>
-                <option value="prod">Production</option>
-                <option value="amelio">Amélioration</option>
-            </select>
-            <select id="machine">
-                <option value="" disabled selected>Sélectionnez une machine</option>
-            </select>
-            <textarea id="description" placeholder="Description de la panne" rows="2"></textarea>
-            <select id="priorite">
-                <option value="1">Priorité 1 (Urgent)</option>
-                <option value="2">Priorité 2 (Haute)</option>
-                <option value="3">Priorité 3 (Moyenne)</option>
-                <option value="4">Priorité 4 (Basse)</option>
-                <option value="5">Priorité 5 (Très basse)</option>
-            </select>
-            <button onclick="ajouterPanne()">Ajouter</button>
-        </div>
-        <div class="container">
-            <div class="colonne">
-                <h2>🔧 Pannes Mécaniques</h2>
-                <div id="listeMecanique"></div>
-            </div>
-            <div class="colonne">
-                <h2>⚡ Pannes Électriques</h2>
-                <div id="listeElectrique"></div>
-            </div>
-            <div class="colonne">
-                <h2>🪨 Pannes Outilleur</h2>
-                <div id="listeOutilleur"></div>
-            </div>
-            <div class="colonne">
-                <h2>🔴 Pannes MAIR</h2>
-                <div id="listeMair"></div>
-            </div>
-            <div class="colonne">
-                <h2>🏭 Pannes Production</h2>
-                <div id="listeProd"></div>
-            </div>
-            <div class="colonne">
-                <h2>📈 Pannes Amélioration</h2>
-                <div id="listeAmelio"></div>
-            </div>
+<div id="notification"></div>
+
+<!-- ============ PAGE ACCUEIL ============ -->
+<div id="page-accueil">
+    <div class="colonne-block" style="margin-bottom: 15px;">
+        <div class="colonne">
+            <h2>➕ Déclarer une panne</h2>
+            <form onsubmit="ajouterPanne(event)">
+                <select id="machine" required></select>
+                <select id="type">
+                    <option value="mecanique">🔧 Mécanique</option>
+                    <option value="electrique">⚡ Électrique</option>
+                    <option value="outilleur">🛠️ Outilleur</option>
+                    <option value="mair">🌀 Mair</option>
+                    <option value="prod">🏭 Prod</option>
+                    <option value="amelioration">✨ Amélioration</option>
+                </select>
+                <textarea id="description" rows="3" placeholder="Description de la panne..." required></textarea>
+                <select id="priorite">
+                    <option value="1">Priorité 1 (Urgent)</option>
+                    <option value="2">Priorité 2 (Haute)</option>
+                    <option value="3">Priorité 3 (Basse)</option>
+                </select>
+                <button type="submit">Ajouter la panne</button>
+            </form>
         </div>
     </div>
 
-    <!-- Page Stock -->
-    <div id="stock" class="page">
-        <h1>📦 Gestion des Stocks</h1>
-        <div id="formulaireStock" class="stock-form">
-            <h2>Saisie des stocks du jour</h2>
-            <div style="margin-bottom: 15px; font-weight: bold;">Date : <span id="dateStock"></span></div>
+    <div class="colonne-block" style="margin-top: 15px;">
+        <div class="colonne">
+            <h2>👁️ Pannes en observation</h2>
+            <div id="listeObservation"></div>
+        </div>
+    </div>
+
+    <div class="container" style="margin-top: 15px;">
+        <div class="colonne" style="flex: none; width: 100%;">
+            <h2>📅 Pannes par journée</h2>
+            <div id="listeJours"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ PAGE PROD ============ -->
+<div id="page-prod" style="display: none;">
+    <div class="colonne-block">
+        <div class="colonne">
+            <h2>➕ Nouvelle action Prod</h2>
+            <form onsubmit="ajouterAction(event)">
+                <input type="text" id="actionDesc" placeholder="Description de l'action..." required>
+                <select id="actionCategorie"></select>
+                <select id="actionPriorite">
+                    <option value="1">Priorité 1 (Urgent)</option>
+                    <option value="2">Priorité 2 (Haute)</option>
+                    <option value="3">Priorité 3 (Moyenne)</option>
+                    <option value="4">Priorité 4 (Basse)</option>
+                    <option value="5">Priorité 5 (À tester)</option>
+                </select>
+                <button type="submit">Ajouter l'action</button>
+            </form>
+        </div>
+    </div>
+    <div class="container" style="margin-top: 15px;">
+        <div class="colonne">
+            <h2>🔧 Actions en cours</h2>
+            <div id="listeActions"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ PAGE STOCK ============ -->
+<div id="page-stock" style="display: none;">
+    <div class="colonne-block">
+        <div class="colonne">
+            <h2>📦 Saisie des stocks du <span id="stockDateJour"></span></h2>
             <div class="stock-inputs">
-                <div class="stock-input">
-                    <label for="gCrue">G Crue</label>
-                    <input type="number" id="gCrue" placeholder="Quantité">
-                </div>
-                <div class="stock-input">
-                    <label for="fCrue">F Crue</label>
-                    <input type="number" id="fCrue" placeholder="Quantité">
-                </div>
-                <div class="stock-input">
-                    <label for="gCuite">G Cuite</label>
-                    <input type="number" id="gCuite" placeholder="Quantité">
-                </div>
-                <div class="stock-input">
-                    <label for="fCuite">F Cuite</label>
-                    <input type="number" id="fCuite" placeholder="Quantité">
-                </div>
+                <input type="number" id="stockGCrue" placeholder="G Crue">
+                <input type="number" id="stockFCrue" placeholder="F Crue">
+                <input type="number" id="stockGCuite" placeholder="G Cuite">
+                <input type="number" id="stockFCuite" placeholder="F Cuite">
             </div>
-            <button onclick="enregistrerStock()">Enregistrer et envoyer par email</button>
-        </div>
-        <div class="actions">
-            <button class="secondary" onclick="exporterStockEnCSV()">📤 Exporter stocks en CSV</button>
-            <input type="file" id="importStockFile" style="display: none;" accept=".csv" onchange="importerStockDepuisCSV(event)">
-            <button class="secondary" onclick="document.getElementById('importStockFile').click()">📥 Importer stocks depuis CSV</button>
-        </div>
-        <div class="container">
-            <div class="colonne" style="width: 100%;">
-                <h2>📊 Historique des stocks</h2>
-                <div id="listeStock"></div>
-                <div id="graphiqueStock">
-                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 400px;">
-                            <h3>Stocks G (Crue et Cuite)</h3>
-                            <canvas id="stockChartG"></canvas>
-                        </div>
-                        <div style="flex: 1; min-width: 400px;">
-                            <h3>Stocks F (Crue et Cuite)</h3>
-                            <canvas id="stockChartF"></canvas>
-                        </div>
-                    </div>
-                </div>
+            <div style="margin-top: 10px;">
+                <button onclick="enregistrerStock(false)">💾 Enregistrer</button>
+                <button onclick="enregistrerStock(true)">💾 Enregistrer et envoyer par email</button>
             </div>
         </div>
     </div>
-
-    <!-- Page Archive -->
-    <div id="archive" class="page">
-        <h1>📦 Archive des Pannes et Actions</h1>
-        <div style="display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap;">
-            <button onclick="showArchiveTab('pannes')" id="btnArchivePannes" class="archive-tab active">Pannes</button>
-            <button onclick="showArchiveTab('planif')" id="btnArchivePlanif" class="archive-tab">Planif</button>
-            <button onclick="showArchiveTab('fiab')" id="btnArchiveFiab" class="archive-tab">Fiab</button>
-            <button onclick="showArchiveTab('prod')" id="btnArchiveProd" class="archive-tab">Prod</button>
-        </div>
-
-        <!-- Statistiques et filtres -->
-        <div id="statsArchive" style="margin: 20px 0;"></div>
-        
-        <div style="background: white; padding: 15px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
-            <h3 style="margin-top: 0;">🔍 Filtres</h3>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 5px;">
-                    <label for="filterMachine">Machine:</label>
-                    <select id="filterMachine" onchange="mettreAJourFiltreArchive(this.value, document.getElementById('filterType').value, document.getElementById('filterPriorite').value, document.getElementById('filterSearch').value)" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                        <option value="">Toutes</option>
-                    </select>
-                </div>
-                <div style="display: flex; align-items: center; gap: 5px;">
-                    <label for="filterType">Type:</label>
-                    <select id="filterType" onchange="mettreAJourFiltreArchive(document.getElementById('filterMachine').value, this.value, document.getElementById('filterPriorite').value, document.getElementById('filterSearch').value)" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                        <option value="">Tous</option>
-                        <option value="mecanique">Mécanique</option>
-                        <option value="electrique">Électrique</option>
-                        <option value="outilleur">Outilleur</option>
-                        <option value="mair">MAIR</option>
-                        <option value="prod">Production</option>
-                        <option value="amelio">Amélioration</option>
-                    </select>
-                </div>
-                <div style="display: flex; align-items: center; gap: 5px;">
-                    <label for="filterPriorite">Priorité:</label>
-                    <select id="filterPriorite" onchange="mettreAJourFiltreArchive(document.getElementById('filterMachine').value, document.getElementById('filterType').value, this.value, document.getElementById('filterSearch').value)" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
-                        <option value="">Toutes</option>
-                        <option value="1">1 - Urgent</option>
-                        <option value="2">2 - Haute</option>
-                        <option value="3">3 - Moyenne</option>
-                        <option value="4">4 - Basse</option>
-                        <option value="5">5 - Très basse</option>
-                    </select>
-                </div>
-                <div style="display: flex; align-items: center; gap: 5px; flex: 1; min-width: 200px;">
-                    <label for="filterSearch">Recherche:</label>
-                    <input type="text" id="filterSearch" placeholder="Mot-clé dans description ou machine..." onchange="mettreAJourFiltreArchive(document.getElementById('filterMachine').value, document.getElementById('filterType').value, document.getElementById('filterPriorite').value, this.value)" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; flex: 1;">
-                </div>
-                <button onclick="reinitialiserFiltresArchive()" style="padding: 8px 12px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">Réinitialiser</button>
-            </div>
-        </div>
-
-        <div id="archive-pannes" class="archive-content active">
-            <div class="container">
-                <div class="colonne">
-                    <h2>🔧 Pannes Mécaniques Archivées</h2>
-                    <div id="archiveMecanique"></div>
-                </div>
-                <div class="colonne">
-                    <h2>⚡ Pannes Électriques Archivées</h2>
-                    <div id="archiveElectrique"></div>
-                </div>
-                <div class="colonne">
-                    <h2>🪨 Pannes Outilleur Archivées</h2>
-                    <div id="archiveOutilleur"></div>
-                </div>
-                <div class="colonne">
-                    <h2>🔴 Pannes MAIR Archivées</h2>
-                    <div id="archiveMair"></div>
-                </div>
-                <div class="colonne">
-                    <h2>🏭 Pannes Production Archivées</h2>
-                    <div id="archiveProd"></div>
-                </div>
-                <div class="colonne">
-                    <h2>📈 Pannes Amélioration Archivées</h2>
-                    <div id="archiveAmelio"></div>
-                </div>
-            </div>
-        </div>
-
-        <div id="archive-planif" class="archive-content">
-            <div class="container">
-                <div class="colonne">
-                    <h2>📅 Pannes Planif Archivées</h2>
-                    <div id="archivePlanif"></div>
-                </div>
-            </div>
-        </div>
-
-        <div id="archive-fiab" class="archive-content">
-            <div class="container">
-                <div class="colonne">
-                    <h2>🔧 Pannes Fiab Archivées</h2>
-                    <div id="archiveFiab"></div>
-                </div>
-            </div>
-        </div>
-
-        <div id="archive-prod" class="archive-content">
-            <div class="container">
-                <div class="colonne">
-                    <h2>🛠️ Actions Outilleur Archivées</h2>
-                    <div id="archiveOutilleurActions"></div>
-                </div>
-                <div class="colonne">
-                    <h2>📄 Actions Devis à faire Archivées</h2>
-                    <div id="archiveDevisActions"></div>
-                </div>
-                <div class="colonne">
-                    <h2>📦 Actions Commande à lancer Archivées</h2>
-                    <div id="archiveCommandeActions"></div>
-                </div>
-                <div class="colonne">
-                    <h2>🏗️ Actions Travaux à suivre Archivées</h2>
-                    <div id="archiveTravauxActions"></div>
-                </div>
-                <div class="colonne">
-                    <h2>🔢 Actions Top3 Sécu Archivées</h2>
-                    <div id="archiveTop3Actions"></div>
-                </div>
-            </div>
+    <div class="stock-chart-container">
+        <h2>📈 Évolution des stocks Crus</h2>
+        <canvas id="stockChartCrue"></canvas>
+    </div>
+    <div class="stock-chart-container">
+        <h2>📉 Évolution des stocks Cuits</h2>
+        <canvas id="stockChartCuite"></canvas>
+    </div>
+    <div class="colonne-block" style="margin-top: 15px;">
+        <div class="colonne">
+            <h2>🗂️ Historique des saisies</h2>
+            <table id="tableStocks">
+                <thead>
+                    <tr><th>Date</th><th>G Crue</th><th>F Crue</th><th>G Cuite</th><th>F Cuite</th><th></th></tr>
+                </thead>
+                <tbody id="corpsTableStocks"></tbody>
+            </table>
         </div>
     </div>
+</div>
 
-    <!-- Page Paramètres -->
-    <div id="machines" class="page">
-        <h1>⚙️ Paramètres - Machines et Catégories</h1>
-        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-            <input type="text" id="nouvelleMachine" placeholder="Nom de la machine">
-            <button onclick="ajouterMachine()">Ajouter</button>
+<!-- ============ PAGE ARCHIVE ============ -->
+<div id="page-archive" style="display: none;">
+    <div class="onglets">
+        <button onclick="changerOngletArchive('pannes')" id="tab-pannes" class="active">Pannes archivées</button>
+        <button onclick="changerOngletArchive('planif')" id="tab-planif">Planif archivées</button>
+        <button onclick="changerOngletArchive('fiab')" id="tab-fiab">Fiab archivées</button>
+        <button onclick="changerOngletArchive('prod')" id="tab-prod">Prod archivées</button>
+    </div>
+    <div id="archive-pannes" class="colonne-block">
+        <div class="colonne"><h2>🗄️ Pannes archivées</h2><div id="listePannesArchivees"></div></div>
+    </div>
+    <div id="archive-planif" class="colonne-block" style="display: none;">
+        <div class="colonne"><h2>🗄️ Pannes Planif archivées</h2><div id="listePlanifArchivees"></div></div>
+    </div>
+    <div id="archive-fiab" class="colonne-block" style="display: none;">
+        <div class="colonne"><h2>🗄️ Pannes Fiab archivées</h2><div id="listeFiabArchivees"></div></div>
+    </div>
+    <div id="archive-prod" class="colonne-block" style="display: none;">
+        <div class="colonne"><h2>🗄️ Actions Prod archivées</h2><div id="listeProdArchivees"></div></div>
+    </div>
+</div>
+
+<!-- ============ PAGE MACHINES ============ -->
+<div id="page-machines" style="display: none;">
+    <div class="container">
+        <div class="colonne">
+            <h2>⚙️ Gérer les machines</h2>
+            <form onsubmit="ajouterMachine(event)">
+                <input type="text" id="nouvelleMachine" placeholder="Nom de la machine..." required>
+                <button type="submit">Ajouter la machine</button>
+            </form>
+            <div id="listeMachines"></div>
         </div>
-        <div class="actions">
-            <button class="secondary" onclick="exporterEnCSV()">📤 Exporter en CSV</button>
-            <input type="file" id="importFile" style="display: none;" accept=".csv" onchange="importerDepuisCSV(event)">
-            <button class="secondary" onclick="document.getElementById('importFile').click()">📥 Importer depuis CSV</button>
-        </div>
-        <div class="container">
-            <div class="colonne">
-                <h2>Machines enregistrées</h2>
-                <div id="listeMachines"></div>
-            </div>
-            <div class="colonne">
-                <h2>Catégories d'actions (Prod)</h2>
-                <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-                    <input type="text" id="nouvelleCategorie" placeholder="Nouvelle catégorie">
-                    <button onclick="ajouterCategorie()">Ajouter</button>
-                </div>
-                <div id="listeCategories"></div>
-            </div>
+        <div class="colonne">
+            <h2>🏷️ Gérer les catégories d'actions Prod</h2>
+            <form onsubmit="ajouterCategorieAction(event)">
+                <input type="text" id="nouvelleCategorieAction" placeholder="Nouvelle catégorie..." required>
+                <button type="submit">Ajouter la catégorie</button>
+            </form>
+            <div id="listeCategoriesActions"></div>
         </div>
     </div>
+</div>
 
-    <!-- Page Planif -->
-    <div id="planif" class="page">
-        <h1>📅 Planification</h1>
-        <div class="container">
-            <div class="colonne">
-                <h2>Pannes à planifier</h2>
-                <div id="listePlanif"></div>
-            </div>
+<!-- ============ PAGE PLANIF ============ -->
+<div id="page-planif" style="display: none;">
+    <div class="colonne-block">
+        <div class="colonne">
+            <h2>📋 Pannes en Planif</h2>
+            <div id="listePlanif"></div>
         </div>
     </div>
+</div>
 
-    <!-- Page Fiab -->
-    <div id="fiab" class="page">
-        <h1>🔧 Fiabilité</h1>
-        <div class="container">
-            <div class="colonne">
-                <h2>Pannes en fiabilité</h2>
-                <div id="listeFiab"></div>
-            </div>
+<!-- ============ PAGE FIAB ============ -->
+<div id="page-fiab" style="display: none;">
+    <div class="colonne-block">
+        <div class="colonne">
+            <h2>🛡️ Pannes en Fiab</h2>
+            <div id="listeFiab"></div>
         </div>
     </div>
+</div>
 
-    <!-- Page Prod -->
-    <div id="prod" class="page">
-        <h1>🏭 Production - Actions</h1>
-        <div id="formulaireActions">
-            <select id="typeAction">
-                <!-- Les options seront chargées dynamiquement -->
-            </select>
-            <select id="machineAction">
-                <option value="" disabled selected>Sélectionnez une machine</option>
-            </select>
-            <textarea id="descriptionAction" placeholder="Description de l'action" rows="2"></textarea>
-            <select id="prioriteAction">
-                <option value="1">Priorité 1 (Urgent)</option>
-                <option value="2">Priorité 2 (Haute)</option>
-                <option value="3">Priorité 3 (Moyenne)</option>
-                <option value="4">Priorité 4 (Basse)</option>
-                <option value="5">Priorité 5 (Très basse)</option>
-            </select>
-            <button onclick="ajouterAction()">Ajouter</button>
-        </div>
-        <div class="container">
-            <div class="colonne">
-                <h2>🛠️ Actions Outilleur</h2>
-                <div id="listeOutilleurActions"></div>
-            </div>
-            <div class="colonne">
-                <h2>📄 Actions Devis à faire</h2>
-                <div id="listeDevisActions"></div>
-            </div>
-            <div class="colonne">
-                <h2>📦 Actions Commande à lancer</h2>
-                <div id="listeCommandeActions"></div>
-            </div>
-            <div class="colonne">
-                <h2>🏗️ Actions Travaux à suivre</h2>
-                <div id="listeTravauxActions"></div>
-            </div>
-            <div class="colonne">
-                <h2>🔢 Actions Top3 Sécu</h2>
-                <div id="listeTop3Actions"></div>
-            </div>
-        </div>
+<!-- ============ MODALES ============ -->
+<div id="modalCommentaire" class="modal">
+    <div class="modal-content">
+        <h3>Archiver la panne</h3>
+        <textarea id="commentaireArchivage" rows="4" placeholder="Commentaire d'archivage..." style="width: 100%; margin: 5px 0;"></textarea>
+        <button onclick="confirmerArchivage()">Archiver</button>
+        <button onclick="fermerModal('modalCommentaire')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour archiver avec commentaire (Pannes) -->
-    <div id="modalCommentaire" class="modal">
-        <div class="modal-content">
-            <h3>Ajouter un commentaire pour l'archivage</h3>
-            <textarea id="commentaireArchivage" placeholder="Ex: Pièce remplacée, intervention terminée..." style="width: 100%; height: 100px; margin: 10px 0;"></textarea>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalCommentaire')">Annuler</button>
-                <button onclick="confirmerArchivageAvecCommentaire()">Archiver</button>
-            </div>
-        </div>
+<div id="modalCommentairePlanif" class="modal">
+    <div class="modal-content">
+        <h3>Archiver depuis Planif</h3>
+        <textarea id="commentaireArchivagePlanif" rows="4" placeholder="Commentaire d'archivage..." style="width: 100%; margin: 5px 0;"></textarea>
+        <button onclick="confirmerArchivagePlanif()">Archiver</button>
+        <button onclick="fermerModal('modalCommentairePlanif')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour modifier une panne -->
-    <div id="modalModification" class="modal">
-        <div class="modal-content">
-            <h3>Modifier la panne</h3>
-            <div style="margin: 10px 0;">
-                <label>Type :</label>
-                <select id="modifType" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="mecanique">Mécanique</option>
-                    <option value="electrique">Électrique</option>
-                    <option value="outilleur">Outilleur</option>
-                    <option value="mair">MAIR</option>
-                    <option value="prod">Production</option>
-                    <option value="amelio">Amélioration</option>
-                </select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Machine :</label>
-                <select id="modifMachine" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Description :</label>
-                <textarea id="modifDescription" style="width: 100%; padding: 8px; margin: 5px 0; height: 80px;"></textarea>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Priorité :</label>
-                <select id="modifPriorite" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="1">Priorité 1 (Urgent)</option>
-                    <option value="2">Priorité 2 (Haute)</option>
-                    <option value="3">Priorité 3 (Moyenne)</option>
-                    <option value="4">Priorité 4 (Basse)</option>
-                    <option value="5">Priorité 5 (Très basse)</option>
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalModification')">Annuler</button>
-                <button onclick="confirmerModification()">Modifier</button>
-            </div>
-        </div>
+<div id="modalCommentaireFiab" class="modal">
+    <div class="modal-content">
+        <h3>Archiver depuis Fiab</h3>
+        <textarea id="commentaireArchivageFiab" rows="4" placeholder="Commentaire d'archivage..." style="width: 100%; margin: 5px 0;"></textarea>
+        <button onclick="confirmerArchivageFiab()">Archiver</button>
+        <button onclick="fermerModal('modalCommentaireFiab')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour archiver une action (Prod) -->
-    <div id="modalCommentaireAction" class="modal">
-        <div class="modal-content">
-            <h3>Ajouter un commentaire pour l'archivage de l'action</h3>
-            <textarea id="commentaireArchivageAction" placeholder="Ex: Action terminée, pièce commandée..." style="width: 100%; height: 100px; margin: 10px 0;"></textarea>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalCommentaireAction')">Annuler</button>
-                <button onclick="confirmerArchivageActionAvecCommentaire()">Archiver</button>
-            </div>
-        </div>
+<div id="modalCommentaireAction" class="modal">
+    <div class="modal-content">
+        <h3>Archiver l'action Prod</h3>
+        <textarea id="commentaireArchivageAction" rows="4" placeholder="Commentaire d'archivage..." style="width: 100%; margin: 5px 0;"></textarea>
+        <button onclick="confirmerArchivageAction()">Archiver</button>
+        <button onclick="fermerModal('modalCommentaireAction')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour modifier une action (Prod) -->
-    <div id="modalModificationAction" class="modal">
-        <div class="modal-content">
-            <h3>Modifier l'action</h3>
-            <div style="margin: 10px 0;">
-                <label>Type :</label>
-                <select id="modifTypeAction" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <!-- Les options seront chargées dynamiquement -->
-                </select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Machine :</label>
-                <select id="modifMachineAction" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Description :</label>
-                <textarea id="modifDescriptionAction" style="width: 100%; padding: 8px; margin: 5px 0; height: 80px;"></textarea>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Priorité :</label>
-                <select id="modifPrioriteAction" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="1">Priorité 1 (Urgent)</option>
-                    <option value="2">Priorité 2 (Haute)</option>
-                    <option value="3">Priorité 3 (Moyenne)</option>
-                    <option value="4">Priorité 4 (Basse)</option>
-                    <option value="5">Priorité 5 (Très basse)</option>
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalModificationAction')">Annuler</button>
-                <button onclick="confirmerModificationAction()">Modifier</button>
-            </div>
-        </div>
+<div id="modalModification" class="modal">
+    <div class="modal-content">
+        <h3>Modifier la panne</h3>
+        <select id="modifMachine" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
+        <select id="modifType" style="width: 100%; padding: 8px; margin: 5px 0;">
+            <option value="mecanique">🔧 Mécanique</option>
+            <option value="electrique">⚡ Électrique</option>
+            <option value="outilleur">🛠️ Outilleur</option>
+            <option value="mair">🌀 Mair</option>
+            <option value="prod">🏭 Prod</option>
+            <option value="amelioration">✨ Amélioration</option>
+        </select>
+        <textarea id="modifDescription" rows="3" placeholder="Description..." style="width: 100%; margin: 5px 0;"></textarea>
+        <select id="modifPriorite" style="width: 100%; padding: 8px; margin: 5px 0;">
+            <option value="1">Priorité 1 (Urgent)</option>
+            <option value="2">Priorité 2 (Haute)</option>
+            <option value="3">Priorité 3 (Basse)</option>
+        </select>
+        <button onclick="confirmerModification()">Enregistrer</button>
+        <button onclick="fermerModal('modalModification')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour modifier une panne (Planif) -->
-    <div id="modalModificationPlanif" class="modal">
-        <div class="modal-content">
-            <h3>Modifier la panne (Planif)</h3>
-            <div style="margin: 10px 0;">
-                <label>Type :</label>
-                <select id="modifTypePlanif" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="mecanique">Mécanique</option>
-                    <option value="electrique">Électrique</option>
-                    <option value="outilleur">Outilleur</option>
-                    <option value="mair">MAIR</option>
-                    <option value="prod">Production</option>
-                    <option value="amelio">Amélioration</option>
-                </select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Machine :</label>
-                <select id="modifMachinePlanif" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Description :</label>
-                <textarea id="modifDescriptionPlanif" style="width: 100%; padding: 8px; margin: 5px 0; height: 80px;"></textarea>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Priorité :</label>
-                <select id="modifPrioritePlanif" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="1">Priorité 1 (Urgent)</option>
-                    <option value="2">Priorité 2 (Haute)</option>
-                    <option value="3">Priorité 3 (Moyenne)</option>
-                    <option value="4">Priorité 4 (Basse)</option>
-                    <option value="5">Priorité 5 (Très basse)</option>
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalModificationPlanif')">Annuler</button>
-                <button onclick="confirmerModificationPlanif()">Modifier</button>
-            </div>
-        </div>
+<div id="modalModificationPlanif" class="modal">
+    <div class="modal-content">
+        <h3>Modifier la panne Planif</h3>
+        <select id="modifMachinePlanif" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
+        <textarea id="modifDescriptionPlanif" rows="3" placeholder="Description..." style="width: 100%; margin: 5px 0;"></textarea>
+        <select id="modifPrioritePlanif" style="width: 100%; padding: 8px; margin: 5px 0;">
+            <option value="1">Priorité 1 (Urgent)</option>
+            <option value="2">Priorité 2 (Haute)</option>
+            <option value="3">Priorité 3 (Moyenne)</option>
+            <option value="4">Priorité 4 (Basse)</option>
+            <option value="5">Priorité 5 (À tester)</option>
+        </select>
+        <button onclick="confirmerModificationPlanif()">Enregistrer</button>
+        <button onclick="fermerModal('modalModificationPlanif')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour archiver avec commentaire (Planif) -->
-    <div id="modalCommentairePlanif" class="modal">
-        <div class="modal-content">
-            <h3>Ajouter un commentaire pour l'archivage (Planif)</h3>
-            <textarea id="commentaireArchivagePlanif" placeholder="Ex: Pièce remplacée, intervention terminée..." style="width: 100%; height: 100px; margin: 10px 0;"></textarea>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalCommentairePlanif')">Annuler</button>
-                <button onclick="confirmerArchivagePlanifAvecCommentaire()">Archiver</button>
-            </div>
-        </div>
+<div id="modalModificationFiab" class="modal">
+    <div class="modal-content">
+        <h3>Modifier la panne Fiab</h3>
+        <select id="modifMachineFiab" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
+        <textarea id="modifDescriptionFiab" rows="3" placeholder="Description..." style="width: 100%; margin: 5px 0;"></textarea>
+        <select id="modifPrioriteFiab" style="width: 100%; padding: 8px; margin: 5px 0;">
+            <option value="1">Priorité 1 (Urgent)</option>
+            <option value="2">Priorité 2 (Haute)</option>
+            <option value="3">Priorité 3 (Moyenne)</option>
+            <option value="4">Priorité 4 (Basse)</option>
+            <option value="5">Priorité 5 (À tester)</option>
+        </select>
+        <button onclick="confirmerModificationFiab()">Enregistrer</button>
+        <button onclick="fermerModal('modalModificationFiab')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour modifier une panne (Fiab) -->
-    <div id="modalModificationFiab" class="modal">
-        <div class="modal-content">
-            <h3>Modifier la panne (Fiab)</h3>
-            <div style="margin: 10px 0;">
-                <label>Type :</label>
-                <select id="modifTypeFiab" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="mecanique">Mécanique</option>
-                    <option value="electrique">Électrique</option>
-                    <option value="outilleur">Outilleur</option>
-                    <option value="mair">MAIR</option>
-                    <option value="prod">Production</option>
-                    <option value="amelio">Amélioration</option>
-                </select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Machine :</label>
-                <select id="modifMachineFiab" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Description :</label>
-                <textarea id="modifDescriptionFiab" style="width: 100%; padding: 8px; margin: 5px 0; height: 80px;"></textarea>
-            </div>
-            <div style="margin: 10px 0;">
-                <label>Priorité :</label>
-                <select id="modifPrioriteFiab" style="width: 100%; padding: 8px; margin: 5px 0;">
-                    <option value="1">Priorité 1 (Urgent)</option>
-                    <option value="2">Priorité 2 (Haute)</option>
-                    <option value="3">Priorité 3 (Moyenne)</option>
-                    <option value="4">Priorité 4 (Basse)</option>
-                    <option value="5">Priorité 5 (Très basse)</option>
-                </select>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalModificationFiab')">Annuler</button>
-                <button onclick="confirmerModificationFiab()">Modifier</button>
-            </div>
-        </div>
+<div id="modalModificationAction" class="modal">
+    <div class="modal-content">
+        <h3>Modifier l'action Prod</h3>
+        <textarea id="modifDescAction" rows="3" placeholder="Description..." style="width: 100%; margin: 5px 0;"></textarea>
+        <select id="modifCategorieAction" style="width: 100%; padding: 8px; margin: 5px 0;"></select>
+        <select id="modifPrioriteAction" style="width: 100%; padding: 8px; margin: 5px 0;">
+            <option value="1">Priorité 1 (Urgent)</option>
+            <option value="2">Priorité 2 (Haute)</option>
+            <option value="3">Priorité 3 (Moyenne)</option>
+            <option value="4">Priorité 4 (Basse)</option>
+            <option value="5">Priorité 5 (À tester)</option>
+        </select>
+        <button onclick="confirmerModificationAction()">Enregistrer</button>
+        <button onclick="fermerModal('modalModificationAction')" style="background: #999;">Annuler</button>
     </div>
+</div>
 
-    <!-- Modale pour archiver avec commentaire (Fiab) -->
-    <div id="modalCommentaireFiab" class="modal">
-        <div class="modal-content">
-            <h3>Ajouter un commentaire pour l'archivage (Fiab)</h3>
-            <textarea id="commentaireArchivageFiab" placeholder="Ex: Pièce remplacée, intervention terminée..." style="width: 100%; height: 100px; margin: 10px 0;"></textarea>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button class="secondary" onclick="fermerModal('modalCommentaireFiab')">Annuler</button>
-                <button onclick="confirmerArchivageFiabAvecCommentaire()">Archiver</button>
-            </div>
-        </div>
-    </div>
+<script>
+    // ==================== DONNEES ====================
+    let machines = [];
+    let pannes = [];
+    let pannesPlanif = [];
+    let pannesFiab = [];
+    let actionsProd = [];
+    let categoriesActions = ["outilleur", "devis à faire", "commande à lancer", "travaux à suivre", "Top3 sécu"];
+    let stocks = [];
+    let stockChartCrue = null;
+    let stockChartCuite = null;
+    let currentArchiveTab = "pannes";
+    let panneEnCoursDArchivage = null;
+    let panneEnCoursDeModification = null;
+    let actionEnCoursDArchivage = null;
+    let actionEnCoursDeModification = null;
 
-    <!-- Modale pour modifier un stock -->
-    <div id="modalModifStock" class="modal">
-        <div class="modal-content">
-            <h3>Modifier le stock</h3>
-            <div class="stock-form">
-                <div style="margin-bottom: 15px; font-weight: bold;">Date : <input type="date" id="modifDateStock" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 200px;"></div>
-                <div class="stock-inputs">
-                    <div class="stock-input">
-                        <label for="modifGCrue">G Crue</label>
-                        <input type="number" id="modifGCrue" placeholder="Quantité">
-                    </div>
-                    <div class="stock-input">
-                        <label for="modifFCrue">F Crue</label>
-                        <input type="number" id="modifFCrue" placeholder="Quantité">
-                    </div>
-                    <div class="stock-input">
-                        <label for="modifGCuite">G Cuite</label>
-                        <input type="number" id="modifGCuite" placeholder="Quantité">
-                    </div>
-                    <div class="stock-input">
-                        <label for="modifFCuite">F Cuite</label>
-                        <input type="number" id="modifFCuite" placeholder="Quantité">
-                    </div>
-                </div>
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;">
-                    <button class="secondary" onclick="fermerModalModifStock()">Annuler</button>
-                    <button onclick="confirmerModifStock()">Modifier</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    // ==================== DATES ====================
+    function dateAujourdhui() {
+        const d = new Date();
+        const mois = (d.getMonth() + 1) < 10 ? "0" + (d.getMonth() + 1) : "" + (d.getMonth() + 1);
+        const jour = d.getDate() < 10 ? "0" + d.getDate() : "" + d.getDate();
+        return d.getFullYear() + "-" + mois + "-" + jour;
+    }
+
+    function formaterDate(dateStr) {
+        const parties = dateStr.split("-");
+        return parties[2] + "/" + parties[1] + "/" + parties[0];
+    }
+
+    function jourSemaineFR(dateStr) {
+        const jours = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+        return jours[new Date(dateStr).getDay()];
+    }
+
+    // ==================== SAUVEGARDE / CHARGEMENT ====================
+    function sauvegarderDonnees() {
+        const donnees = {
+            machines: machines,
+            pannes: pannes,
+            pannesPlanif: pannesPlanif,
+            pannesFiab: pannesFiab,
+            actionsProd: actionsProd,
+            categoriesActions: categoriesActions
+        };
+        localStorage.setItem("donneesPannesFAC", JSON.stringify(donnees));
+        localStorage.setItem("stocksFAC", JSON.stringify(stocks));
+    }
+
+    function chargerDonnees() {
+        const donnees = localStorage.getItem("donneesPannesFAC");
+        if (donnees) {
+            const d = JSON.parse(donnees);
+            if (d.machines) machines = d.machines;
+            if (d.pannes) pannes = d.pannes;
+            if (d.pannesPlanif) pannesPlanif = d.pannesPlanif;
+            if (d.pannesFiab) pannesFiab = d.pannesFiab;
+            if (d.actionsProd) actionsProd = d.actionsProd;
+            if (d.categoriesActions) categoriesActions = d.categoriesActions;
+        }
+        const s = localStorage.getItem("stocksFAC");
+        if (s) stocks = JSON.parse(s);
+    }
+
+    // ==================== PRIORITES ====================
+    // Priorites 1 a prioriteMax uniques par type ET par jour (decalage automatique)
+    function reorganiserPriorites(tableau, type, nouvellePriorite, indexElement, prioriteMax) {
+        if (prioriteMax === undefined) prioriteMax = 5;
+        const element = tableau[indexElement];
+        if (!element) return;
+        const anciennePriorite = element.priorite;
+        const jour = element.date;
+        if (String(anciennePriorite) === String(nouvellePriorite)) return;
+
+        const elementsMemeJour = [];
+        for (let i = 0; i < tableau.length; i++) {
+            if (i !== indexElement && tableau[i].type === type && tableau[i].date === jour && !tableau[i].termine && !tableau[i].enObservation) {
+                elementsMemeJour.push(tableau[i]);
+            }
+        }
+
+        if (parseInt(nouvellePriorite) >= 1 && parseInt(nouvellePriorite) <= prioriteMax) {
+            const elementsADeplacer = [];
+            for (let i = 0; i < elementsMemeJour.length; i++) {
+                if (parseInt(elementsMemeJour[i].priorite) >= parseInt(nouvellePriorite)) {
+                    elementsADeplacer.push(elementsMemeJour[i]);
+                }
+            }
+            elementsADeplacer.sort(function(a, b) {
+                return parseInt(a.priorite) - parseInt(b.priorite);
+            });
+            for (let i = 0; i < elementsADeplacer.length; i++) {
+                const nouvelleVal = parseInt(elementsADeplacer[i].priorite) + 1;
+                elementsADeplacer[i].priorite = nouvelleVal > prioriteMax ? String(prioriteMax) : String(nouvelleVal);
+            }
+        }
+        element.priorite = nouvellePriorite;
+    }
+
+    // ==================== NAVIGATION ====================
+    function afficherPage(page) {
+        const pages = ["accueil", "prod", "stock", "archive", "machines", "planif", "fiab"];
+        for (let i = 0; i < pages.length; i++) {
+            const div = document.getElementById("page-" + pages[i]);
+            const btn = document.getElementById("btn-" + pages[i]);
+            if (div) div.style.display = (pages[i] === page) ? "block" : "none";
+            if (btn) btn.className = (pages[i] === page) ? "active" : "";
+        }
+        if (page === "accueil") afficherPannes();
+        if (page === "prod") afficherActions();
+        if (page === "stock") afficherStock();
+        if (page === "archive") afficherArchives();
+        if (page === "machines") afficherMachines();
+        if (page === "planif") afficherPlanif();
+        if (page === "fiab") afficherFiab();
+    }
+
+    // ==================== NOTIFICATION ====================
+    function afficherNotification(message) {
+        const notif = document.getElementById("notification");
+        notif.textContent = message;
+        notif.style.display = "block";
+        setTimeout(function() { notif.style.display = "none"; }, 3000);
+    }
+
+    // ==================== MODALES ====================
+    function ouvrirModal(idModal, index, mode) {
+        document.getElementById(idModal).style.display = "block";
+        if (idModal === "modalCommentaire") {
+            panneEnCoursDArchivage = index;
+        }
+        if (idModal === "modalCommentairePlanif" || idModal === "modalCommentaireFiab") {
+            panneEnCoursDArchivage = index;
+        }
+        if (idModal === "modalCommentaireAction") {
+            actionEnCoursDArchivage = index;
+        }
+        if (idModal === "modalModification") {
+            panneEnCoursDeModification = index;
+            const p = pannes[index];
+            remplirSelect("modifMachine", machines);
+            document.getElementById("modifMachine").value = p.machine;
+            document.getElementById("modifType").value = p.type;
+            document.getElementById("modifDescription").value = p.description;
+            document.getElementById("modifPriorite").value = p.priorite;
+        }
+        if (idModal === "modalModificationPlanif") {
+            panneEnCoursDeModification = index;
+            const p = pannesPlanif[index];
+            remplirSelect("modifMachinePlanif", machines);
+            document.getElementById("modifMachinePlanif").value = p.machine;
+            document.getElementById("modifDescriptionPlanif").value = p.description;
+            document.getElementById("modifPrioritePlanif").value = p.priorite;
+        }
+        if (idModal === "modalModificationFiab") {
+            panneEnCoursDeModification = index;
+            const p = pannesFiab[index];
+            remplirSelect("modifMachineFiab", machines);
+            document.getElementById("modifMachineFiab").value = p.machine;
+            document.getElementById("modifDescriptionFiab").value = p.description;
+            document.getElementById("modifPrioriteFiab").value = p.priorite;
+        }
+        if (idModal === "modalModificationAction") {
+            actionEnCoursDeModification = index;
+            const a = actionsProd[index];
+            document.getElementById("modifDescAction").value = a.description;
+            remplirSelect("modifCategorieAction", categoriesActions);
+            document.getElementById("modifCategorieAction").value = a.categorie;
+            document.getElementById("modifPrioriteAction").value = a.priorite;
+        }
+    }
+
+    function fermerModal(idModal) {
+        document.getElementById(idModal).style.display = "none";
+    }
+
+    function remplirSelect(idSelect, liste) {
+        const select = document.getElementById(idSelect);
+        select.innerHTML = "";
+        for (let i = 0; i < liste.length; i++) {
+            const opt = document.createElement("option");
+            opt.value = liste[i];
+            opt.textContent = liste[i];
+            select.appendChild(opt);
+        }
+    }
+
+    // ==================== ACCUEIL : AJOUT ====================
+    function ajouterPanne(event) {
+        event.preventDefault();
+        const machine = document.getElementById("machine").value;
+        const type = document.getElementById("type").value;
+        const description = document.getElementById("description").value;
+        const priorite = document.getElementById("priorite").value;
+
+        pannes.push({
+            machine: machine,
+            type: type,
+            description: description,
+            priorite: priorite,
+            date: dateAujourdhui(),
+            termine: false,
+            enObservation: false
+        });
+        reorganiserPriorites(pannes, type, priorite, pannes.length - 1, 3);
+
+        document.getElementById("description").value = "";
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne ajoutée !");
+    }
+
+    // ==================== ACCUEIL : AFFICHAGE PAR JOURNEE ====================
+    function afficherPannes() {
+        const listeObservation = document.getElementById("listeObservation");
+        const listeJours = document.getElementById("listeJours");
+        if (!listeObservation || !listeJours) return;
+
+        // 1. Bloc observation
+        const enObservation = [];
+        for (let i = 0; i < pannes.length; i++) {
+            if (!pannes[i].termine && pannes[i].enObservation) enObservation.push(pannes[i]);
+        }
+        if (enObservation.length === 0) {
+            listeObservation.innerHTML = '<div class="empty-message">Aucune panne en observation.</div>';
+        } else {
+            enObservation.sort(function(a, b) {
+                if (a.priorite !== b.priorite) return parseInt(a.priorite) - parseInt(b.priorite);
+                return new Date(b.date) - new Date(a.date);
+            });
+            let htmlObs = "";
+            for (let i = 0; i < enObservation.length; i++) {
+                const p = enObservation[i];
+                const idx = pannes.indexOf(p);
+                htmlObs += '<div class="panne ' + p.type + '">' +
+                    '<div class="panne-type">' + p.type + '</div>' +
+                    '<div class="panne-machine">' + p.machine +
+                    '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
+                    '<div class="panne-desc">' + p.description + '</div>' +
+                    '<div class="panne-date">Déclarée le ' + jourSemaineFR(p.date) + ' ' + formaterDate(p.date) + '</div>' +
+                    '<div class="boutons-panne">' +
+                    '<button onclick="ouvrirModal(\'modalModification\', ' + idx + ', \'modification\')">Modifier</button>' +
+                    '<button onclick="ouvrirModal(\'modalCommentaire\', ' + idx + ', \'archivage\')">Archiver</button>' +
+                    '<button onclick="retirerObservation(' + idx + ')">👀 Sortir d\'observation</button>' +
+                    '<button class="delete" onclick="supprimerPanne(' + idx + ')">Supprimer</button>' +
+                    '</div></div>';
+            }
+            listeObservation.innerHTML = htmlObs;
+        }
+
+        // 2. Groupes par journee
+        const aujourdhui = dateAujourdhui();
+        const dates = [];
+        for (let i = 0; i < pannes.length; i++) {
+            if (!pannes[i].termine && !pannes[i].enObservation && dates.indexOf(pannes[i].date) === -1) {
+                dates.push(pannes[i].date);
+            }
+        }
+        dates.sort(function(a, b) { return new Date(b) - new Date(a); });
+
+        if (dates.length === 0) {
+            listeJours.innerHTML = '<div class="empty-message">Aucune panne en cours.</div>';
+            return;
+        }
+
+        let htmlJours = "";
+        for (let d = 0; d < dates.length; d++) {
+            const dateGroupe = dates[d];
+            let titre;
+            if (dateGroupe === aujourdhui) {
+                titre = '🔵 Aujourd\'hui - ' + formaterDate(dateGroupe);
+            } else {
+                titre = '📅 ' + jourSemaineFR(dateGroupe) + ' - ' + formaterDate(dateGroupe);
+            }
+
+            const pannesDuJour = [];
+            for (let i = 0; i < pannes.length; i++) {
+                if (!pannes[i].termine && !pannes[i].enObservation && pannes[i].date === dateGroupe) {
+                    pannesDuJour.push(pannes[i]);
+                }
+            }
+            pannesDuJour.sort(function(a, b) {
+                if (a.priorite !== b.priorite) return parseInt(a.priorite) - parseInt(b.priorite);
+                return a.type.localeCompare(b.type);
+            });
+
+            htmlJours += '<h3 style="margin-top: 20px; border-bottom: 2px solid #ddd; padding-bottom: 5px;">' + titre + '</h3>';
+
+            for (let i = 0; i < pannesDuJour.length; i++) {
+                const p = pannesDuJour[i];
+                const idx = pannes.indexOf(p);
+                let boutons = '<div class="boutons-panne">' +
+                    '<button onclick="ouvrirModal(\'modalModification\', ' + idx + ', \'modification\')">Modifier</button>' +
+                    '<button onclick="ouvrirModal(\'modalCommentaire\', ' + idx + ', \'archivage\')">Archiver</button>' +
+                    '<button onclick="deplacerVersPlanif(' + idx + ')">→ Planif</button>' +
+                    '<button onclick="deplacerVersFiab(' + idx + ')">→ Fiab</button>' +
+                    '<button onclick="mettreEnObservation(' + idx + ')">👁 Observation</button>';
+                if (dateGroupe !== aujourdhui) {
+                    boutons += '<button onclick="basculerAujourdhui(' + idx + ')">➡️ Aujourd\'hui</button>';
+                }
+                boutons += '<button class="delete" onclick="supprimerPanne(' + idx + ')">Supprimer</button></div>';
+
+                htmlJours += '<div class="panne ' + p.type + '">' +
+                    '<div class="panne-type">' + p.type + '</div>' +
+                    '<div class="panne-machine">' + p.machine +
+                    '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
+                    '<div class="panne-desc">' + p.description + '</div>' +
+                    boutons +
+                    '</div>';
+            }
+        }
+        listeJours.innerHTML = htmlJours;
+    }
+
+    // ==================== ACCUEIL : OBSERVATION ET BASCULE ====================
+    function basculerAujourdhui(index) {
+        pannes[index].date = dateAujourdhui();
+        reorganiserPriorites(pannes, pannes[index].type, pannes[index].priorite, index, 3);
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne basculée dans la journée !");
+    }
+
+    function mettreEnObservation(index) {
+        pannes[index].enObservation = true;
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne mise en observation !");
+    }
+
+    function retirerObservation(index) {
+        pannes[index].enObservation = false;
+        reorganiserPriorites(pannes, pannes[index].type, pannes[index].priorite, index, 3);
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne sortie d'observation !");
+    }
+
+    function supprimerPanne(index) {
+        if (confirm("Supprimer définitivement cette panne ?")) {
+            pannes.splice(index, 1);
+            afficherPannes();
+            sauvegarderDonnees();
+            afficherNotification("Panne supprimée.");
+        }
+    }
+
+    // ==================== ACCUEIL : ARCHIVAGE ET MODIFICATION ====================
+    function confirmerArchivage() {
+        const index = panneEnCoursDArchivage;
+        const commentaire = document.getElementById("commentaireArchivage").value;
+        pannes[index].termine = true;
+        pannes[index].commentaireArchivage = commentaire ? commentaire : "Termine";
+        pannes[index].termineLe = dateAujourdhui();
+        fermerModal("modalCommentaire");
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne archivée !");
+    }
+
+    function confirmerModification() {
+        const index = panneEnCoursDeModification;
+        const p = pannes[index];
+        const nouvellePriorite = document.getElementById("modifPriorite").value;
+        p.machine = document.getElementById("modifMachine").value;
+        p.type = document.getElementById("modifType").value;
+        p.description = document.getElementById("modifDescription").value;
+        reorganiserPriorites(pannes, p.type, nouvellePriorite, index, 3);
+        fermerModal("modalModification");
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne modifiée !");
+    }
+
+    // ==================== DEPLACEMENTS ====================
+    function deplacerVersPlanif(index) {
+        const p = pannes.splice(index, 1)[0];
+        p.date = p.date ? p.date : dateAujourdhui();
+        p.dateDeplacement = dateAujourdhui();
+        pannesPlanif.push(p);
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne déplacée vers Planif !");
+    }
+
+    function deplacerVersFiab(index) {
+        const p = pannes.splice(index, 1)[0];
+        p.date = p.date ? p.date : dateAujourdhui();
+        p.dateDeplacement = dateAujourdhui();
+        pannesFiab.push(p);
+        afficherPannes();
+        sauvegarderDonnees();
+        afficherNotification("Panne déplacée vers Fiab !");
+    }
+
+    // ==================== PLANIF ====================
+    function afficherPlanif() {
+        const liste = document.getElementById("listePlanif");
+        if (!liste) return;
+        if (pannesPlanif.length === 0) {
+            liste.innerHTML = '<div class="empty-message">Aucune panne en Planif.</div>';
+            return;
+        }
+        pannesPlanif.sort(function(a, b) {
+            return parseInt(a.priorite) - parseInt(b.priorite);
+        });
+        let html = "";
+        for (let i = 0; i < pannesPlanif.length; i++) {
+            const p = pannesPlanif[i];
+            html += '<div class="panne ' + p.type + '">' +
+                '<div class="panne-type">' + p.type + '</div>' +
+                '<div class="panne-machine">' + p.machine +
+                '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
+                '<div class="panne-desc">' + p.description + '</div>' +
+                '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + '</div>' +
+                '<div class="boutons-panne">' +
+                '<button onclick="ouvrirModal(\'modalModificationPlanif\', ' + i + ', \'modification\')">Modifier</button>' +
+                '<button onclick="ouvrirModal(\'modalCommentairePlanif\', ' + i + ', \'archivage\')">Archiver</button>' +
+                '</div></div>';
+        }
+        liste.innerHTML = html;
+    }
+
+    function confirmerModificationPlanif() {
+        const index = panneEnCoursDeModification;
+        const p = pannesPlanif[index];
+        const nouvellePriorite = document.getElementById("modifPrioritePlanif").value;
+        p.machine = document.getElementById("modifMachinePlanif").value;
+        p.description = document.getElementById("modifDescriptionPlanif").value;
+        reorganiserPriorites(pannesPlanif, p.type, nouvellePriorite, index);
+        fermerModal("modalModificationPlanif");
+        afficherPlanif();
+        sauvegarderDonnees();
+        afficherNotification("Panne Planif modifiée !");
+    }
+
+    function confirmerArchivagePlanif() {
+        const index = panneEnCoursDArchivage;
+        const commentaire = document.getElementById("commentaireArchivagePlanif").value;
+        pannesPlanif[index].termine = true;
+        pannesPlanif[index].commentaireArchivage = commentaire ? commentaire : "Termine";
+        pannesPlanif[index].termineLe = dateAujourdhui();
+        fermerModal("modalCommentairePlanif");
+        afficherPlanif();
+        sauvegarderDonnees();
+        afficherNotification("Panne archivée !");
+    }
+
+    // ==================== FIAB ====================
+    function afficherFiab() {
+        const liste = document.getElementById("listeFiab");
+        if (!liste) return;
+        if (pannesFiab.length === 0) {
+            liste.innerHTML = '<div class="empty-message">Aucune panne en Fiab.</div>';
+            return;
+        }
+        pannesFiab.sort(function(a, b) {
+            return parseInt(a.priorite) - parseInt(b.priorite);
+        });
+        let html = "";
+        for (let i = 0; i < pannesFiab.length; i++) {
+            const p = pannesFiab[i];
+            html += '<div class="panne ' + p.type + '">' +
+                '<div class="panne-type">' + p.type + '</div>' +
+                '<div class="panne-machine">' + p.machine +
+                '<span class="priorite priorite-' + p.priorite + '">Priorité ' + p.priorite + '</span></div>' +
+                '<div class="panne-desc">' + p.description + '</div>' +
+                '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + '</div>' +
+                '<div class="boutons-panne">' +
+                '<button onclick="ouvrirModal(\'modalModificationFiab\', ' + i + ', \'modification\')">Modifier</button>' +
+                '<button onclick="ouvrirModal(\'modalCommentaireFiab\', ' + i + ', \'archivage\')">Archiver</button>' +
+                '</div></div>';
+        }
+        liste.innerHTML = html;
+    }
+
+    function confirmerModificationFiab() {
+        const index = panneEnCoursDeModification;
+        const p = pannesFiab[index];
+        const nouvellePriorite = document.getElementById("modifPrioriteFiab").value;
+        p.machine = document.getElementById("modifMachineFiab").value;
+        p.description = document.getElementById("modifDescriptionFiab").value;
+        reorganiserPriorites(pannesFiab, p.type, nouvellePriorite, index);
+        fermerModal("modalModificationFiab");
+        afficherFiab();
+        sauvegarderDonnees();
+        afficherNotification("Panne Fiab modifiée !");
+    }
+
+    function confirmerArchivageFiab() {
+        const index = panneEnCoursDArchivage;
+        const commentaire = document.getElementById("commentaireArchivageFiab").value;
+        pannesFiab[index].termine = true;
+        pannesFiab[index].commentaireArchivage = commentaire ? commentaire : "Termine";
+        pannesFiab[index].termineLe = dateAujourdhui();
+        fermerModal("modalCommentaireFiab");
+        afficherFiab();
+        sauvegarderDonnees();
+        afficherNotification("Panne archivée !");
+    }
+
+    // ==================== PROD ====================
+    function ajouterAction(event) {
+        event.preventDefault();
+        const description = document.getElementById("actionDesc").value;
+        const categorie = document.getElementById("actionCategorie").value;
+        const priorite = document.getElementById("actionPriorite").value;
+        actionsProd.push({
+            description: description,
+            categorie: categorie,
+            priorite: priorite,
+            date: dateAujourdhui(),
+            termine: false
+        });
+        reorganiserPriorites(actionsProd, categorie, priorite, actionsProd.length - 1);
+        document.getElementById("actionDesc").value = "";
+        afficherActions();
+        sauvegarderDonnees();
+        afficherNotification("Action ajoutée !");
+    }
+
+    function afficherActions() {
+        const liste = document.getElementById("listeActions");
+        if (!liste) return;
+        remplirSelect("actionCategorie", categoriesActions);
+        if (actionsProd.length === 0) {
+            liste.innerHTML = '<div class="empty-message">Aucune action en cours.</div>';
+            return;
+        }
+        actionsProd.sort(function(a, b) {
+            return parseInt(a.priorite) - parseInt(b.priorite);
+        });
+        let html = "";
+        for (let i = 0; i < actionsProd.length; i++) {
+            const a = actionsProd[i];
+            html += '<div class="panne prod">' +
+                '<div class="panne-type">' + a.categorie + '</div>' +
+                '<div class="panne-machine">Action Prod' +
+                '<span class="priorite priorite-' + a.priorite + '">Priorité ' + a.priorite + '</span></div>' +
+                '<div class="panne-desc">' + a.description + '</div>' +
+                '<div class="panne-date">Ajoutée le ' + formaterDate(a.date) + '</div>' +
+                '<div class="boutons-panne">' +
+                '<button onclick="ouvrirModal(\'modalModificationAction\', ' + i + ', \'modification\')">Modifier</button>' +
+                '<button onclick="ouvrirModal(\'modalCommentaireAction\', ' + i + ', \'archivage\')">Archiver</button>' +
+                '<button class="delete" onclick="supprimerAction(' + i + ')">Supprimer</button>' +
+                '</div></div>';
+        }
+        liste.innerHTML = html;
+    }
+
+    function supprimerAction(index) {
+        if (confirm("Supprimer définitivement cette action ?")) {
+            actionsProd.splice(index, 1);
+            afficherActions();
+            sauvegarderDonnees();
+            afficherNotification("Action supprimée.");
+        }
+    }
+
+    function confirmerModificationAction() {
+        const index = actionEnCoursDeModification;
+        const a = actionsProd[index];
+        a.description = document.getElementById("modifDescAction").value;
+        const ancienneCategorie = a.categorie;
+        a.categorie = document.getElementById("modifCategorieAction").value;
+        const nouvellePriorite = document.getElementById("modifPrioriteAction").value;
+        reorganiserPriorites(actionsProd, a.categorie, nouvellePriorite, index);
+        fermerModal("modalModificationAction");
+        afficherActions();
+        sauvegarderDonnees();
+        afficherNotification("Action modifiée !");
+    }
+
+    function confirmerArchivageAction() {
+        const index = actionEnCoursDArchivage;
+        const commentaire = document.getElementById("commentaireArchivageAction").value;
+        actionsProd[index].termine = true;
+        actionsProd[index].commentaireArchivage = commentaire ? commentaire : "Termine";
+        actionsProd[index].termineLe = dateAujourdhui();
+        fermerModal("modalCommentaireAction");
+        afficherActions();
+        sauvegarderDonnees();
+        afficherNotification("Action archivée !");
+    }
+
+    // ==================== STOCK ====================
+    function afficherStock() {
+        document.getElementById("stockDateJour").textContent = formaterDate(dateAujourdhui());
+        afficherHistoriqueStock();
+        mettreAJourGraphiqueStock();
+    }
+
+    function enregistrerStock(envoyerEmail) {
+        const gCrue = document.getElementById("stockGCrue").value;
+        const fCrue = document.getElementById("stockFCrue").value;
+        const gCuite = document.getElementById("stockGCuite").value;
+        const fCuite = document.getElementById("stockFCuite").value;
+        if (gCrue === "" || fCrue === "" || gCuite === "" || fCuite === "") {
+            afficherNotification("Remplis les 4 valeurs de stock !");
+            return;
+        }
+        const date = dateAujourdhui();
+        const indexExistant = -1;
+        for (let i = 0; i < stocks.length; i++) {
+            if (stocks[i].date === date) { indexExistant = i; break; }
+        }
+        const saisie = {
+            date: date,
+            gCrue: gCrue,
+            fCrue: fCrue,
+            gCuite: gCuite,
+            fCuite: fCuite
+        };
+        if (indexExistant !== -1) {
+            stocks[indexExistant] = saisie;
+        } else {
+            stocks.push(saisie);
+        }
+        sauvegarderDonnees();
+        afficherStock();
+        afficherNotification("Stocks enregistrés !");
+        if (envoyerEmail) {
+            envoyerStockParEmail();
+        }
+    }
+
+    function envoyerStockParEmail() {
+        const derniereSaisie = null;
+        for (let i = 0; i < stocks.length; i++) {
+            if (stocks[i].date === dateAujourdhui()) { derniereSaisie = stocks[i]; break; }
+        }
+        if (!derniereSaisie) return;
+        const sujet = "Stocks du " + formaterDate(derniereSaisie.date) + " - FAC";
+        const corps = "Stocks du " + formaterDate(derniereSaisie.date) + " - FAC" + "\n\n" +
+            "G Crue : " + derniereSaisie.gCrue + "\n" +
+            "F Crue : " + derniereSaisie.fCrue + "\n" +
+            "G Cuite : " + derniereSaisie.gCuite + "\n" +
+            "F Cuite : " + derniereSaisie.fCuite + "\n";
+        const lien = "mailto:?subject=" + encodeURIComponent(sujet) + "&body=" + encodeURIComponent(corps);
+        window.location.href = lien;
+    }
+
+    function supprimerSaisieStock(index) {
+        if (confirm("Supprimer cette saisie ?")) {
+            stocks.splice(index, 1);
+            sauvegarderDonnees();
+            afficherStock();
+            afficherNotification("Saisie supprimée.");
+        }
+    }
+
+    function afficherHistoriqueStock() {
+        const corps = document.getElementById("corpsTableStocks");
+        if (!corps) return;
+        stocks.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+        if (stocks.length === 0) {
+            corps.innerHTML = '<tr><td colspan="6" class="empty-message">Aucune saisie.</td></tr>';
+            return;
+        }
+        let html = "";
+        for (let i = 0; i < stocks.length; i++) {
+            const s = stocks[i];
+            html += '<tr>' +
+                '<td>' + jourSemaineFR(s.date) + ' ' + formaterDate(s.date) + '</td>' +
+                '<td>' + s.gCrue + '</td>' +
+                '<td>' + s.fCrue + '</td>' +
+                '<td>' + s.gCuite + '</td>' +
+                '<td>' + s.fCuite + '</td>' +
+                '<td><button class="delete" onclick="supprimerSaisieStock(' + i + ')">Suppr.</button></td>' +
+                '</tr>';
+        }
+        corps.innerHTML = html;
+    }
+
+    function mettreAJourGraphiqueStock() {
+        const stocksTries = stocks.slice().sort(function(a, b) { return new Date(a.date) - new Date(b.date); });
+        const labels = [];
+        for (let i = 0; i < stocksTries.length; i++) {
+            labels.push(formaterDate(stocksTries[i].date));
+        }
+
+        const dataGCrue = [];
+        const dataFCrue = [];
+        const dataGCuite = [];
+        const dataFCuite = [];
+        for (let i = 0; i < stocksTries.length; i++) {
+            dataGCrue.push(parseFloat(stocksTries[i].gCrue));
+            dataFCrue.push(parseFloat(stocksTries[i].fCrue));
+            dataGCuite.push(parseFloat(stocksTries[i].gCuite));
+            dataFCuite.push(parseFloat(stocksTries[i].fCuite));
+        }
+
+        if (stockChartCrue) stockChartCrue.destroy();
+        if (stockChartCuite) stockChartCuite.destroy();
+
+        const ctxCrue = document.getElementById("stockChartCrue");
+        const ctxCuite = document.getElementById("stockChartCuite");
+
+        if (ctxCrue) {
+            stockChartCrue = new Chart(ctxCrue, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: "G Crue", data: dataGCrue, borderColor: "#2196F3", backgroundColor: "rgba(33,150,243,0.1)", tension: 0.2, spanGaps: true },
+                        { label: "F Crue", data: dataFCrue, borderColor: "#ff9800", backgroundColor: "rgba(255,152,0,0.1)", tension: 0.2, spanGaps: true }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: "Évolution des stocks Crus" } }
+                }
+            });
+        }
+        if (ctxCuite) {
+            stockChartCuite = new Chart(ctxCuite, {
+                type: "line",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: "G Cuite", data: dataGCuite, borderColor: "#4caf50", backgroundColor: "rgba(76,175,80,0.1)", tension: 0.2, spanGaps: true },
+                        { label: "F Cuite", data: dataFCuite, borderColor: "#f44336", backgroundColor: "rgba(244,67,54,0.1)", tension: 0.2, spanGaps: true }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { title: { display: true, text: "Évolution des stocks Cuits" } }
+                }
+            });
+        }
+    }
+
+    // ==================== ARCHIVE ====================
+    function changerOngletArchive(onglet) {
+        currentArchiveTab = onglet;
+        const onglets = ["pannes", "planif", "fiab", "prod"];
+        for (let i = 0; i < onglets.length; i++) {
+            document.getElementById("archive-" + onglets[i]).style.display = (onglets[i] === onglet) ? "block" : "none";
+            document.getElementById("tab-" + onglets[i]).className = (onglets[i] === onglet) ? "active" : "";
+        }
+    }
+
+    function afficherArchives() {
+        // Pannes
+        const archivees = [];
+        for (let i = 0; i < pannes.length; i++) {
+            if (pannes[i].termine) archivees.push(pannes[i]);
+        }
+        archivees.sort(function(a, b) {
+            return new Date(b.termineLe ? b.termineLe : b.date) - new Date(a.termineLe ? a.termineLe : a.date);
+        });
+        const listeP = document.getElementById("listePannesArchivees");
+        if (archivees.length === 0) {
+            listeP.innerHTML = '<div class="empty-message">Aucune panne archivée.</div>';
+        } else {
+            let html = "";
+            for (let i = 0; i < archivees.length; i++) {
+                const p = archivees[i];
+                const idx = pannes.indexOf(p);
+                html += '<div class="panne archive ' + p.type + '">' +
+                    '<div class="panne-type">' + p.type + '</div>' +
+                    '<div class="panne-machine">' + p.machine + '</div>' +
+                    '<div class="panne-desc">' + p.description + '</div>' +
+                    '<div class="panne-date">Déclarée le ' + formaterDate(p.date) + ' - Archivée le ' + formaterDate(p.termineLe) + '</div>' +
+                    '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
+                    '<div class="boutons-panne">' +
+                    '<button onclick="reactiverPanne(' + idx + ')">↩️ Réactiver</button>' +
+                    '</div></div>';
+            }
+            listeP.innerHTML = html;
+        }
+
+        // Planif
+        const listePl = document.getElementById("listePlanifArchivees");
+        const planifArchivees = [];
+        for (let i = 0; i < pannesPlanif.length; i++) {
+            if (pannesPlanif[i].termine) planifArchivees.push(pannesPlanif[i]);
+        }
+        if (planifArchivees.length === 0) {
+            listePl.innerHTML = '<div class="empty-message">Aucune panne Planif archivée.</div>';
+        } else {
+            let html = "";
+            for (let i = 0; i < planifArchivees.length; i++) {
+                const p = planifArchivees[i];
+                const idx = pannesPlanif.indexOf(p);
+                html += '<div class="panne archive ' + p.type + '">' +
+                    '<div class="panne-machine">' + p.machine + '</div>' +
+                    '<div class="panne-desc">' + p.description + '</div>' +
+                    '<div class="panne-date">Archivée le ' + formaterDate(p.termineLe) + '</div>' +
+                    '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
+                    '<div class="boutons-panne"><button onclick="reactiverPlanif(' + idx + ')">↩️ Réactiver</button></div>' +
+                    '</div>';
+            }
+            listePl.innerHTML = html;
+        }
+
+        // Fiab
+        const listeF = document.getElementById("listeFiabArchivees");
+        const fiabArchivees = [];
+        for (let i = 0; i < pannesFiab.length; i++) {
+            if (pannesFiab[i].termine) fiabArchivees.push(pannesFiab[i]);
+        }
+        if (fiabArchivees.length === 0) {
+            listeF.innerHTML = '<div class="empty-message">Aucune panne Fiab archivée.</div>';
+        } else {
+            let html = "";
+            for (let i = 0; i < fiabArchivees.length; i++) {
+                const p = fiabArchivees[i];
+                const idx = pannesFiab.indexOf(p);
+                html += '<div class="panne archive ' + p.type + '">' +
+                    '<div class="panne-machine">' + p.machine + '</div>' +
+                    '<div class="panne-desc">' + p.description + '</div>' +
+                    '<div class="panne-date">Archivée le ' + formaterDate(p.termineLe) + '</div>' +
+                    '<div class="panne-commentaire">💬 ' + p.commentaireArchivage + '</div>' +
+                    '<div class="boutons-panne"><button onclick="reactiverFiab(' + idx + ')">↩️ Réactiver</button></div>' +
+                    '</div>';
+            }
+            listeF.innerHTML = html;
+        }
+
+        // Prod
+        const listePr = document.getElementById("listeProdArchivees");
+        const prodArchivees = [];
+        for (let i = 0; i < actionsProd.length; i++) {
+            if (actionsProd[i].termine) prodArchivees.push(actionsProd[i]);
+        }
+        if (prodArchivees.length === 0) {
+            listePr.innerHTML = '<div class="empty-message">Aucune action Prod archivée.</div>';
+        } else {
+            let html = "";
+            for (let i = 0; i < prodArchivees.length; i++) {
+                const a = prodArchivees[i];
+                html += '<div class="panne archive prod">' +
+                    '<div class="panne-type">' + a.categorie + '</div>' +
+                    '<div class="panne-desc">' + a.description + '</div>' +
+                    '<div class="panne-date">Archivée le ' + formaterDate(a.termineLe) + '</div>' +
+                    '<div class="panne-commentaire">💬 ' + a.commentaireArchivage + '</div>' +
+                    '</div>';
+            }
+            listePr.innerHTML = html;
+        }
+    }
+
+    function reactiverPanne(index) {
+        pannes[index].termine = false;
+        pannes[index].commentaireArchivage = "";
+        pannes[index].date = dateAujourdhui();
+        pannes[index].termineLe = "";
+        afficherArchives();
+        sauvegarderDonnees();
+        afficherNotification("Panne réactivée dans la journée !");
+    }
+
+    function reactiverPlanif(index) {
+        pannesPlanif[index].termine = false;
+        afficherArchives();
+        sauvegarderDonnees();
+        afficherNotification("Panne Planif réactivée.");
+    }
+
+    function reactiverFiab(index) {
+        pannesFiab[index].termine = false;
+        afficherArchives();
+        sauvegarderDonnees();
+        afficherNotification("Panne Fiab réactivée.");
+    }
+
+    // ==================== MACHINES ====================
+    function ajouterMachine(event) {
+        event.preventDefault();
+        const nom = document.getElementById("nouvelleMachine").value.trim();
+        if (nom === "") return;
+        machines.push(nom);
+        document.getElementById("nouvelleMachine").value = "";
+        afficherMachines();
+        sauvegarderDonnees();
+        afficherNotification("Machine ajoutée !");
+    }
+
+    function supprimerMachine(index) {
+        if (confirm("Supprimer cette machine ?")) {
+            machines.splice(index, 1);
+            afficherMachines();
+            sauvegarderDonnees();
+        }
+    }
+
+    function afficherMachines() {
+        remplirSelect("machine", machines);
+        const liste = document.getElementById("listeMachines");
+        if (machines.length === 0) {
+            liste.innerHTML = '<div class="empty-message">Aucune machine enregistrée.</div>';
+        } else {
+            let html = "";
+            for (let i = 0; i < machines.length; i++) {
+                html += '<div class="panne mecanique" style="display:flex; justify-content:space-between; align-items:center;">' +
+                    '<strong>' + machines[i] + '</strong>' +
+                    '<button class="delete" onclick="supprimerMachine(' + i + ')">Suppr.</button>' +
+                    '</div>';
+            }
+            liste.innerHTML = html;
+        }
+        const listeCat = document.getElementById("listeCategoriesActions");
+        if (listeCat) {
+            if (categoriesActions.length === 0) {
+                listeCat.innerHTML = '<div class="empty-message">Aucune catégorie.</div>';
+            } else {
+                let html = "";
+                for (let i = 0; i < categoriesActions.length; i++) {
+                    html += '<div class="panne prod" style="display:flex; justify-content:space-between; align-items:center;">' +
+                        '<strong>' + categoriesActions[i] + '</strong>' +
+                        '<button class="delete" onclick="supprimerCategorieAction(' + i + ')">Suppr.</button>' +
+                        '</div>';
+                }
+                listeCat.innerHTML = html;
+            }
+        }
+    }
+
+    function ajouterCategorieAction(event) {
+        event.preventDefault();
+        const nom = document.getElementById("nouvelleCategorieAction").value.trim();
+        if (nom === "") return;
+        categoriesActions.push(nom);
+        document.getElementById("nouvelleCategorieAction").value = "";
+        afficherMachines();
+        sauvegarderDonnees();
+        afficherNotification("Catégorie ajoutée !");
+    }
+
+    function supprimerCategorieAction(index) {
+        if (confirm("Supprimer cette catégorie ?")) {
+            categoriesActions.splice(index, 1);
+            afficherMachines();
+            sauvegarderDonnees();
+        }
+    }
+
+    // ==================== INITIALISATION ====================
+    chargerDonnees();
+    remplirSelect("machine", machines);
+    if (machines.length === 0) {
+        machines = ["Presse 1", "Presse 2", "Four", "Robot", "Convoyeur"];
+        remplirSelect("machine", machines);
+        sauvegarderDonnees();
+    }
+    afficherPannes();
+</script>
 </body>
 </html>
